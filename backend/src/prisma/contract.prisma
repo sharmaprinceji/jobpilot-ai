@@ -1,0 +1,130 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
+// ==========================================
+// USER
+// ==========================================
+
+model User {
+  id           Uuid      @id @onCreate(uuid())
+  email        String    @unique
+  passwordHash String
+  role         String    @default("CANDIDATE")
+  status       String    @default("ACTIVE")
+
+  profile      CandidateProfile?
+  resumes      Resume[]
+  preferences  JobPreference?
+  sessions     RefreshSession[]
+
+  createdAt    DateTime  @default(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+// ==========================================
+// CANDIDATE PROFILE
+// ==========================================
+
+model CandidateProfile {
+  id                Uuid      @id @onCreate(uuid())
+  userId            Uuid      @unique
+
+  fullName          String?
+  phone             String?
+  headline          String?
+  summary           String?
+  location          String?
+  totalExperience   Float?       @default(0)
+  skills            String[]
+
+  user              User      @relation(fields: [userId], references: [id])
+
+  createdAt         DateTime  @default(now())
+  updatedAt         temporal.UpdatedAt
+}
+
+// ==========================================
+// RESUME
+// ==========================================
+
+model Resume {
+  id          Uuid      @id @onCreate(uuid())
+  userId      Uuid
+
+  fileName    String
+  fileUrl     String
+  mimeType    String
+  fileSize    BigInt
+  version     Int       @default(1)
+  isDefault   Boolean   @default(false)
+
+  user        User      @relation(fields: [userId], references: [id])
+
+  createdAt   DateTime  @default(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([userId])
+}
+
+// ==========================================
+// JOB PREFERENCES
+// ==========================================
+
+model JobPreference {
+  id                  Uuid      @id @onCreate(uuid())
+  userId              Uuid      @unique
+
+  targetRoles         String[]
+  preferredCities     String[]
+  preferredWorkModes  String[]
+
+  minExperience       Int       @default(0)
+  maxExperience       Int       @default(3)
+
+  expectedSalaryMin   Int?
+  expectedSalaryMax   Int?
+
+  user                User      @relation(fields: [userId], references: [id])
+
+  createdAt           DateTime  @default(now())
+  updatedAt           temporal.UpdatedAt
+}
+
+// ==========================================
+// REFRESH SESSIONS
+// ==========================================
+
+model RefreshSession {
+  id            Uuid      @id @onCreate(uuid())
+  userId        Uuid
+
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  userAgent     String?
+  ipAddress     String?
+
+  user          User      @relation(fields: [userId], references: [id])
+
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Resume {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  fileName  String
+  fileUrl   String
+  mimeType  String
+  fileSize  BigInt
+  version   Int      @default(1)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
