@@ -124,4 +124,34 @@ export class StorageService {
             );
         }
     }
+
+
+    async downloadFile(key: string): Promise<Buffer> {
+        try {
+            const response = await this.s3.send(
+                new GetObjectCommand({
+                    Bucket: this.bucket,
+                    Key: key,
+                }),
+            );
+
+            if (!response.Body) {
+                throw new Error('S3 returned an empty response body');
+            }
+
+            const bytes = await response.Body.transformToByteArray();
+
+            return Buffer.from(bytes);
+        } catch (error) {
+            this.logger.error(
+                `Failed to download resume from S3: ${key}`,
+                error,
+            );
+
+            throw new InternalServerErrorException(
+                'Unable to download resume for processing',
+            );
+        }
+    }
+
 }

@@ -1,3 +1,4 @@
+
 // use prisma-8
 
 capabilities {
@@ -30,21 +31,21 @@ model User {
 // ==========================================
 
 model CandidateProfile {
-  id                Uuid      @id @onCreate(uuid())
-  userId            Uuid      @unique
+  id              Uuid      @id @onCreate(uuid())
+  userId          Uuid      @unique
 
-  fullName          String?
-  phone             String?
-  headline          String?
-  summary           String?
-  location          String?
-  totalExperience   Float?       @default(0)
-  skills            String[]
+  fullName        String?
+  phone           String?
+  headline        String?
+  summary         String?
+  location        String?
+  totalExperience Float     @default(0)
+  skills          String[]
 
-  user              User      @relation(fields: [userId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
 
-  createdAt         DateTime  @default(now())
-  updatedAt         temporal.UpdatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       temporal.UpdatedAt
 }
 
 // ==========================================
@@ -99,32 +100,89 @@ model JobPreference {
 // ==========================================
 
 model RefreshSession {
-  id            Uuid      @id @onCreate(uuid())
-  userId        Uuid
+  id          Uuid      @id @onCreate(uuid())
+  userId      Uuid
 
-  tokenHash     String    @unique
-  expiresAt     DateTime
-  revokedAt     DateTime?
-  userAgent     String?
-  ipAddress     String?
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  userAgent   String?
+  ipAddress   String?
 
-  user          User      @relation(fields: [userId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
 
-  createdAt     DateTime  @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
 }
 
-model Resume {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  fileName  String
-  fileUrl   String
-  mimeType  String
-  fileSize  BigInt
-  version   Int      @default(1)
-  isDefault Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+// ==========================================
+// JOB SOURCE
+// ==========================================
+
+model JobSource {
+  id            Uuid      @id @onCreate(uuid())
+
+  name          String
+  sourceKey     String    @unique
+  baseUrl       String?
+  isActive      Boolean   @default(true)
+
+  lastSyncedAt  DateTime?
+
+  jobs          Job[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     temporal.UpdatedAt
+}
+
+// ==========================================
+// JOB
+// ==========================================
+
+model Job {
+  id                Uuid      @id @onCreate(uuid())
+
+  sourceId          Uuid
+  externalId        String
+
+  title             String
+  company           String
+  location          String?
+  workMode          String?
+  employmentType    String?
+
+  description       String
+  applicationUrl    String
+
+  experienceMin     Int?
+  experienceMax     Int?
+
+  salaryMin         Int?
+  salaryMax         Int?
+  salaryCurrency    String?   @default("INR")
+
+  postedAt          DateTime?
+  sourceUpdatedAt   DateTime?
+
+  status            String    @default("ACTIVE")
+  contentHash       String?
+
+  firstSeenAt       DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+
+  source            JobSource @relation(fields: [sourceId], references: [id])
+
+  createdAt         DateTime  @default(now())
+  updatedAt         temporal.UpdatedAt
+
+  @@unique([sourceId, externalId])
+  @@index([title])
+  @@index([company])
+  @@index([location])
+  @@index([status])
+  @@index([postedAt])
+  @@index([sourceId])
 }

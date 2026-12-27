@@ -1,15 +1,16 @@
 
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-
 import { envValidationSchema } from './config/env.validation.js';
-
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { ResumeModule } from './resume/resume.module.js';
+import { JobPreferencesModule } from './job-preferences/job-preferences.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
+import { AiModule } from './ai/ai.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,9 @@ import { ResumeModule } from './resume/resume.module.js';
     ProfileModule,
     StorageModule,
     ResumeModule,
+    JobPreferencesModule,
+    JobsModule,
+    AiModule,
   ],
 })
 export class AppModule {}
