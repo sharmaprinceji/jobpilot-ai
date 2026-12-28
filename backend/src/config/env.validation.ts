@@ -19,4 +19,7 @@ export const envValidationSchema = Joi.object({
 
     GEMINI_API_KEY: Joi.string().required(),
     GEMINI_MODEL: Joi.string().default('gemini-3.8-flash'),
+    REDIS_HOST: Joi.string().default('127.0.0.1'),
+    REDIS_PORT: Joi.number().port().default(6379),
+    REDIS_PASSWORD: Joi.string().allow('').optional(),
 });

@@ -29,6 +29,11 @@ import { JobSourcesController } from '../job-sources/job-sources.controller.js';
 import { JobSourcesRepository } from '../job-sources/repositories/job-sources.repository.js';
 import { JobSourcesService } from '../job-sources/services/job-sources.service.js';
 import { JobSyncHistoryRepository } from './repositories/job-sync-history.repository.js';
+import { QueueModule } from '../infrastructure/queue/queue.module.js';
+import { JobSyncProducer } from '../infrastructure/queue/job-sync/job-sync.producer.js';
+import { JobSyncProcessor } from '../infrastructure/queue/job-sync/job-sync.processor.js';
+import { JobSyncScheduler } from '../infrastructure/queue/job-sync/job-sync.scheduler.js';
+import { JobSyncLockService } from '../infrastructure/queue/job-sync/job-sync-lock.service.js';
 
 @Module({
   imports: [
@@ -37,6 +42,7 @@ import { JobSyncHistoryRepository } from './repositories/job-sync-history.reposi
     AiModule,
     StorageModule,
     ResumeParserModule,
+    QueueModule,
   ],
   controllers: [
     // Register the static recommendation route before dynamic job routes.
@@ -60,6 +66,10 @@ import { JobSyncHistoryRepository } from './repositories/job-sync-history.reposi
     JobSourcesRepository,
     JobSourcesService,
     JobSyncHistoryRepository,
+    JobSyncProducer,
+    JobSyncProcessor,
+    JobSyncScheduler,
+    JobSyncLockService
   ],
   exports: [
     JobSyncService,

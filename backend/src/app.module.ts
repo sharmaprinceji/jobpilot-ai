@@ -11,6 +11,10 @@ import { ResumeModule } from './resume/resume.module.js';
 import { JobPreferencesModule } from './job-preferences/job-preferences.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { RedisModule } from './infrastructure/queue/redis.module.js';
+import { QueueModule } from './infrastructure/queue/queue.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
+
 
 @Module({
   imports: [
@@ -28,6 +32,9 @@ import { AiModule } from './ai/ai.module.js';
     JobPreferencesModule,
     JobsModule,
     AiModule,
+    RedisModule,
+    QueueModule,
+    ScheduleModule.forRoot(),
   ],
 })
-export class AppModule {}
+export class AppModule { }
