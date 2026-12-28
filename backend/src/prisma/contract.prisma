@@ -125,16 +125,14 @@ model RefreshSession {
 
 model JobSource {
   id            Uuid      @id @onCreate(uuid())
-
   name          String
+  companyName   String
   sourceKey     String    @unique
   baseUrl       String?
   isActive      Boolean   @default(true)
-
   lastSyncedAt  DateTime?
-
   jobs          Job[]
-
+  syncRuns      JobSyncRun[]
   createdAt     DateTime  @default(now())
   updatedAt     temporal.UpdatedAt
 }
@@ -200,4 +198,24 @@ model ResumeAnalysis {
 
   @@unique([resumeId, contentHash, promptVersion])
   @@index([resumeId])
+}
+
+
+model JobSyncRun {
+  id           Uuid      @id @onCreate(uuid())
+  sourceId     Uuid
+  status       String    @default("RUNNING")
+  fetched      Int       @default(0)
+  inserted     Int       @default(0)
+  updated      Int       @default(0)
+  skipped      Int       @default(0)
+  errorMessage String?
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  source       JobSource @relation(fields: [sourceId], references: [id])
+  createdAt    DateTime  @default(now())
+
+  @@index([sourceId])
+  @@index([status])
+  @@index([startedAt])
 }

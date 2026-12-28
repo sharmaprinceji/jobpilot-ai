@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'1a757cc79b391c06cf2a4860916ef22f62ad476daf70d6882c16386dc722066d'>;
+  StorageHashBase<'91ceb6eff5219582d6f6bd087842169516a2682438ecd3b1b239a4279ac730c3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'665e9ce975e06a80eaec6e7ff4d603d583651ea341cecb0055d5a9675ae2e251'>;
+  ExecutionHashBase<'a3fdacf148dcef040b147c9ddcc440f509fec17c306588a6ae07b711b946c8e0'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -383,6 +383,7 @@ export namespace Models {
   };
   export type public_JobSource = {
     baseUrl: FieldOutputTypes['public']['JobSource']['baseUrl'];
+    companyName: FieldOutputTypes['public']['JobSource']['companyName'];
     createdAt: FieldOutputTypes['public']['JobSource']['createdAt'];
     id: FieldOutputTypes['public']['JobSource']['id'];
     isActive: FieldOutputTypes['public']['JobSource']['isActive'];
@@ -391,7 +392,23 @@ export namespace Models {
     sourceKey: FieldOutputTypes['public']['JobSource']['sourceKey'];
     updatedAt: FieldOutputTypes['public']['JobSource']['updatedAt'];
     jobs: public_Job[];
-    readonly [RelationKeys]?: 'jobs';
+    syncRuns: public_JobSyncRun[];
+    readonly [RelationKeys]?: 'jobs' | 'syncRuns';
+  };
+  export type public_JobSyncRun = {
+    completedAt: FieldOutputTypes['public']['JobSyncRun']['completedAt'];
+    createdAt: FieldOutputTypes['public']['JobSyncRun']['createdAt'];
+    errorMessage: FieldOutputTypes['public']['JobSyncRun']['errorMessage'];
+    fetched: FieldOutputTypes['public']['JobSyncRun']['fetched'];
+    id: FieldOutputTypes['public']['JobSyncRun']['id'];
+    inserted: FieldOutputTypes['public']['JobSyncRun']['inserted'];
+    skipped: FieldOutputTypes['public']['JobSyncRun']['skipped'];
+    sourceId: FieldOutputTypes['public']['JobSyncRun']['sourceId'];
+    startedAt: FieldOutputTypes['public']['JobSyncRun']['startedAt'];
+    status: FieldOutputTypes['public']['JobSyncRun']['status'];
+    updated: FieldOutputTypes['public']['JobSyncRun']['updated'];
+    source: public_JobSource;
+    readonly [RelationKeys]?: 'source';
   };
   export type public_RefreshSession = {
     createdAt: FieldOutputTypes['public']['RefreshSession']['createdAt'];
@@ -453,6 +470,7 @@ export declare const models: {
     Job: Models.public_Job;
     JobPreference: Models.public_JobPreference;
     JobSource: Models.public_JobSource;
+    JobSyncRun: Models.public_JobSyncRun;
     RefreshSession: Models.public_RefreshSession;
     Resume: Models.public_Resume;
     ResumeAnalysis: Models.public_ResumeAnalysis;
@@ -891,6 +909,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly companyName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -946,6 +970,137 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['sourceKey'] }];
               indexes: readonly [];
               foreignKeys: readonly [];
+            };
+            readonly JobSyncRun: {
+              columns: {
+                readonly completedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly errorMessage: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fetched: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly inserted: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly skipped: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly sourceId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly startedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'RUNNING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'JobSyncRun_sourceId_idx_d92a2571';
+                  readonly prefix: 'JobSyncRun_sourceId_idx';
+                  readonly columns: readonly ['sourceId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'JobSyncRun_startedAt_idx_cac56236';
+                  readonly prefix: 'JobSyncRun_startedAt_idx';
+                  readonly columns: readonly ['startedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'JobSyncRun_status_idx_e98638ab';
+                  readonly prefix: 'JobSyncRun_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'JobSyncRun';
+                    readonly columns: readonly ['sourceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'JobSource';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly RefreshSession: {
               columns: {
@@ -1292,6 +1447,10 @@ type ContractBase = Omit<
       readonly model: 'JobPreference';
     };
     readonly JobSource: { readonly namespace: 'public' & NamespaceId; readonly model: 'JobSource' };
+    readonly JobSyncRun: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'JobSyncRun';
+    };
     readonly RefreshSession: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RefreshSession';
@@ -1648,6 +1807,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly companyName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1698,12 +1861,24 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['sourceId'];
                 };
               };
+              readonly syncRuns: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'JobSyncRun';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'JobSource';
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly baseUrl: { readonly column: 'baseUrl' };
+                readonly companyName: { readonly column: 'companyName' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly isActive: { readonly column: 'isActive' };
@@ -1711,6 +1886,97 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly sourceKey: { readonly column: 'sourceKey' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly JobSyncRun: {
+            readonly fields: {
+              readonly completedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly errorMessage: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fetched: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly inserted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly skipped: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly sourceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updated: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'JobSource';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'JobSyncRun';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly completedAt: { readonly column: 'completedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly errorMessage: { readonly column: 'errorMessage' };
+                readonly fetched: { readonly column: 'fetched' };
+                readonly id: { readonly column: 'id' };
+                readonly inserted: { readonly column: 'inserted' };
+                readonly skipped: { readonly column: 'skipped' };
+                readonly sourceId: { readonly column: 'sourceId' };
+                readonly startedAt: { readonly column: 'startedAt' };
+                readonly status: { readonly column: 'status' };
+                readonly updated: { readonly column: 'updated' };
               };
             };
           };
@@ -2172,6 +2438,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'JobSource';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'JobSyncRun';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

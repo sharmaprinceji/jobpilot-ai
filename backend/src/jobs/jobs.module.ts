@@ -24,6 +24,11 @@ import { JobMatchService } from './services/job-match.service.js';
 
 import { JobMatchingService } from '../job-matching/services/job-matching.service.js';
 import { JobRecommendationService } from '../job-matching/services/job-recommendation.service.js';
+import { AshbyAdapter } from './sources/ashby.adapter.js';
+import { JobSourcesController } from '../job-sources/job-sources.controller.js';
+import { JobSourcesRepository } from '../job-sources/repositories/job-sources.repository.js';
+import { JobSourcesService } from '../job-sources/services/job-sources.service.js';
+import { JobSyncHistoryRepository } from './repositories/job-sync-history.repository.js';
 
 @Module({
   imports: [
@@ -38,9 +43,11 @@ import { JobRecommendationService } from '../job-matching/services/job-recommend
     JobRecommendationController,
     JobsController,
     JobMatchController,
+    JobSourcesController,
   ],
   providers: [
     GreenhouseAdapter,
+    AshbyAdapter,
     LeverAdapter,
     JobsRepository,
     CandidateMatchingRepository,
@@ -50,6 +57,9 @@ import { JobRecommendationService } from '../job-matching/services/job-recommend
     JobMatchService,
     JobMatchingService,
     JobRecommendationService,
+    JobSourcesRepository,
+    JobSourcesService,
+    JobSyncHistoryRepository,
   ],
   exports: [
     JobSyncService,
@@ -59,4 +69,4 @@ import { JobRecommendationService } from '../job-matching/services/job-recommend
     JobRecommendationService,
   ],
 })
-export class JobsModule {}
+export class JobsModule { }

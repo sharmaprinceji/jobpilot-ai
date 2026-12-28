@@ -17,10 +17,54 @@ export class JobMatchingService {
         workMode: 10,
     };
 
+    /**
+     * Maps candidate target roles to relevant job-title keywords.
+     * Keep aliases specific to avoid unrelated job recommendations.
+     */
+    private readonly roleAliases: Record<string, string[]> = {
+        'node.js backend developer': [
+            'node.js developer',
+            'nodejs developer',
+            'node.js backend',
+            'nodejs backend',
+            'node.js engineer',
+            'nodejs engineer',
+            'backend engineer',
+            'backend developer',
+        ],
+
+        'nestjs developer': [
+            'nestjs developer',
+            'nest.js developer',
+            'nestjs engineer',
+            'nest.js engineer',
+            'nestjs backend',
+            'nest.js backend',
+        ],
+
+        'java spring boot developer': [
+            'java developer',
+            'java backend developer',
+            'spring boot developer',
+            'spring boot engineer',
+            'java software engineer',
+            'java backend engineer',
+        ],
+
+        'full stack developer': [
+            'full stack developer',
+            'fullstack developer',
+            'full stack engineer',
+            'fullstack engineer',
+            'software engineer full stack',
+        ],
+    };
+
     calculateMatch(
         candidate: CandidateMatchingProfile,
         job: MatchingJob,
     ): JobMatchResult {
+        // 1. Skill matching
         const matchedSkills = candidate.skills.filter((skill) =>
             this.containsTerm(job.description, skill),
         );
@@ -37,12 +81,15 @@ export class JobMatchingService {
                     this.weights.skills,
                 );
 
-        const roleMatched = candidate.targetRoles.some((role) =>
-            this.containsTerm(job.title, role),
+        // 2. Role matching
+        const roleMatched = this.isRoleMatched(
+            candidate.targetRoles,
+            job.title,
         );
 
         const roleScore = roleMatched ? this.weights.role : 0;
 
+        // 3. Experience matching
         const experienceScore = this.calculateExperienceScore(
             candidate.minExperience,
             candidate.maxExperience,
@@ -50,17 +97,17 @@ export class JobMatchingService {
             job.experienceMax,
         );
 
-        const locationMatched =
-            candidate.preferredCities.length === 0 ||
-            candidate.preferredCities.some(
-                (city) =>
-                    job.location?.toLowerCase().includes(city.toLowerCase()),
-            );
+        // 4. Location matching
+        const locationMatched = this.isLocationMatched(
+            candidate.preferredCities,
+            job.location,
+        );
 
         const locationScore = locationMatched
             ? this.weights.location
             : 0;
 
+        // 5. Work mode matching
         const workModeMatched =
             candidate.preferredWorkModes.length === 0 ||
             candidate.preferredWorkModes.some(
@@ -72,6 +119,7 @@ export class JobMatchingService {
             ? this.weights.workMode
             : 0;
 
+        // Final score
         const matchScore = Math.min(
             100,
             skillsScore +
@@ -81,6 +129,7 @@ export class JobMatchingService {
             workModeScore,
         );
 
+        // Match reasons
         const reasons: string[] = [];
 
         if (matchedSkills.length > 0) {
@@ -94,7 +143,7 @@ export class JobMatchingService {
         }
 
         if (experienceScore > 0) {
-            reasons.push('Experience requirements are compatible.');
+            reasons.push('Experience requirements are compatible or unknown.');
         }
 
         if (locationMatched) {
@@ -124,13 +173,16 @@ export class JobMatchingService {
         };
     }
 
+    /**
+     * Calculates experience compatibility.
+     * Unknown job experience receives a neutral partial score.
+     */
     private calculateExperienceScore(
         candidateMin: number,
         candidateMax: number,
         jobMin: number | null,
         jobMax: number | null,
     ): number {
-        // Unknown job experience requirements: neutral partial score.
         if (jobMin === null && jobMax === null) {
             return Math.round(this.weights.experience / 2);
         }
@@ -166,7 +218,9 @@ export class JobMatchingService {
         return 'LOW';
     }
 
-
+    /**
+     * Calculates and sorts job recommendations.
+     */
     rankJobs(
         candidate: CandidateMatchingProfile,
         jobs: MatchingJob[],
@@ -174,6 +228,177 @@ export class JobMatchingService {
         return jobs
             .map((job) => this.calculateMatch(candidate, job))
             .sort((a, b) => b.matchScore - a.matchScore);
+    }
+
+    /**
+     * Filters jobs that are not eligible for the candidate.
+     */
+
+    isEligible(
+        candidate: CandidateMatchingProfile,
+        job: MatchingJob,
+    ): boolean {
+        // Reject incompatible experience requirements.
+        if (
+            job.experienceMin !== null &&
+            job.experienceMin > candidate.maxExperience
+        ) {
+            return false;
+        }
+
+        if (
+            job.experienceMax !== null &&
+            job.experienceMax < candidate.minExperience
+        ) {
+            return false;
+        }
+
+        // Reject roles that do not match candidate targets.
+        if (!this.isRoleMatched(candidate.targetRoles, job.title)) {
+            return false;
+        }
+
+        // Reject clearly senior positions.
+        if (!this.isSeniorityEligible(job.title)) {
+            return false;
+        }
+
+        // Apply India / India-compatible remote location policy.
+        if (!this.isLocationEligible(job.location)) {
+            return false;
+        }
+
+        return true;
+    }
+
+
+    /**
+     * Normalizes common Indian city name variations.
+     */
+    private normalizeLocation(value: string): string {
+        const normalized = value.trim().toLowerCase();
+
+        const aliases: Record<string, string> = {
+            bangalore: 'bengaluru',
+            bengaluru: 'bengaluru',
+            gurgaon: 'gurugram',
+            gurugram: 'gurugram',
+            bombay: 'mumbai',
+            mumbai: 'mumbai',
+        };
+
+        return aliases[normalized] ?? normalized;
+    }
+
+    private isLocationMatched(
+        preferredCities: readonly string[],
+        jobLocation: string | null,
+    ): boolean {
+        if (preferredCities.length === 0) {
+            return true;
+        }
+
+        if (!jobLocation) {
+            return false;
+        }
+
+        const job = this.normalizeLocation(jobLocation);
+
+        return preferredCities.some((city) => {
+            const preferred = this.normalizeLocation(city);
+
+            return (
+                job.includes(preferred) ||
+                preferred.includes(job)
+            );
+        });
+    }
+
+    /**
+     * Matches job titles against candidate target roles and aliases.
+     */
+    private isRoleMatched(
+        targetRoles: readonly string[],
+        jobTitle: string,
+    ): boolean {
+        if (targetRoles.length === 0) {
+            return true;
+        }
+
+        const title = jobTitle.trim().toLowerCase();
+
+        return targetRoles.some((role) => {
+            const normalizedRole = role.trim().toLowerCase();
+
+            const aliases: string[] =
+                this.roleAliases[normalizedRole] ?? [normalizedRole];
+
+            return aliases.some((alias: string) =>
+                title.includes(alias.toLowerCase()),
+            );
+        });
+    }
+
+
+    private isSeniorityEligible(jobTitle: string): boolean {
+        const title = jobTitle.toLowerCase();
+
+        const seniorityPatterns = [
+            /\bstaff\b/,
+            /\bprincipal\b/,
+            /\bdistinguished\b/,
+            /\bengineering manager\b/,
+            /\bmanager\b/,
+            /\bdirector\b/,
+            /\bvice president\b/,
+            /\bvp\b/,
+            /\bhead of\b/,
+            /\bchief\b/,
+        ];
+
+        return !seniorityPatterns.some((pattern) => pattern.test(title));
+    }
+
+    private isLocationEligible(jobLocation: string | null): boolean {
+        if (!jobLocation) {
+            // Unknown location should not automatically be considered eligible.
+            return false;
+        }
+
+        const location = jobLocation.toLowerCase().trim();
+
+        const indiaLocations = [
+            'india',
+            'bengaluru',
+            'bangalore',
+            'noida',
+            'delhi',
+            'gurugram',
+            'gurgaon',
+            'mumbai',
+            'hyderabad',
+            'pune',
+            'chennai',
+            'kolkata',
+            'ranchi',
+            'patna',
+            'varanasi',
+        ];
+
+        const isIndiaJob = indiaLocations.some((city) =>
+            location.includes(city),
+        );
+
+        const supportsIndiaRemote =
+            /\bremote\b/.test(location) &&
+            (
+                /\bworldwide\b/.test(location) ||
+                /\bglobal\b/.test(location) ||
+                /\banywhere\b/.test(location) ||
+                /\bindia\b/.test(location)
+            );
+
+        return isIndiaJob || supportsIndiaRemote;
     }
 
 }
