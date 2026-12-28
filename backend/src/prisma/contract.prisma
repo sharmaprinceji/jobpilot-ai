@@ -64,6 +64,7 @@ model Resume {
   isDefault   Boolean   @default(false)
 
   user        User      @relation(fields: [userId], references: [id])
+  analyses    ResumeAnalysis[]
 
   createdAt   DateTime  @default(now())
   updatedAt   temporal.UpdatedAt
@@ -185,4 +186,18 @@ model Job {
   @@index([status])
   @@index([postedAt])
   @@index([sourceId])
+}
+
+model ResumeAnalysis {
+  id            Uuid      @id @onCreate(uuid())
+  resumeId      Uuid
+  contentHash   String
+  analysisJson  String
+  model         String
+  promptVersion String    @default("v1")
+  resume        Resume    @relation(fields: [resumeId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  @@unique([resumeId, contentHash, promptVersion])
+  @@index([resumeId])
 }

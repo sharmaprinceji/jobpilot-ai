@@ -1,30 +1,62 @@
+
 import { Module } from '@nestjs/common';
+
 import { AuthModule } from '../auth/auth.module.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
+import { AiModule } from '../ai/ai.module.js';
+import { StorageModule } from '../infrastructure/storage/storage.module.js';
+import { ResumeParserModule } from '../resume-parser/resume-parser.module.js';
 
 import { JobsController } from './jobs.controller.js';
+import { JobMatchController } from './job-match.controller.js';
+import { JobRecommendationController } from '../job-matching/job-recommendation.controller.js';
+
 import { JobsRepository } from './repositories/jobs.repository.js';
-import { JobSyncService } from './services/job-sync.service.js';
-import { JobsQueryService } from './services/jobs-query.service.js';
-import { JobSearchService } from './services/job-search.service.js';
+import { CandidateMatchingRepository } from './repositories/candidate-matching.repository.js';
 
 import { GreenhouseAdapter } from './sources/greenhouse.adapter.js';
 import { LeverAdapter } from './sources/lever.adapter.js';
 
+import { JobSyncService } from './services/job-sync.service.js';
+import { JobsQueryService } from './services/jobs-query.service.js';
+import { JobSearchService } from './services/job-search.service.js';
+import { JobMatchService } from './services/job-match.service.js';
+
+import { JobMatchingService } from '../job-matching/services/job-matching.service.js';
+import { JobRecommendationService } from '../job-matching/services/job-recommendation.service.js';
+
 @Module({
-  imports: [AuthModule],
-  controllers: [JobsController],
+  imports: [
+    AuthModule,
+    PrismaModule,
+    AiModule,
+    StorageModule,
+    ResumeParserModule,
+  ],
+  controllers: [
+    // Register the static recommendation route before dynamic job routes.
+    JobRecommendationController,
+    JobsController,
+    JobMatchController,
+  ],
   providers: [
     GreenhouseAdapter,
     LeverAdapter,
     JobsRepository,
+    CandidateMatchingRepository,
     JobSyncService,
     JobsQueryService,
     JobSearchService,
+    JobMatchService,
+    JobMatchingService,
+    JobRecommendationService,
   ],
   exports: [
     JobSyncService,
     JobsQueryService,
     JobSearchService,
+    JobMatchingService,
+    JobRecommendationService,
   ],
 })
 export class JobsModule {}

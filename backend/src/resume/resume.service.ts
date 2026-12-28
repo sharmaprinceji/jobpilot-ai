@@ -10,6 +10,9 @@ import { StorageService } from '../infrastructure/storage/storage.service.js';
 import { ResumeFileValidator } from './dto/resume-file.validator.js';
 import { ResumeTextExtractorService } from
     '../resume-parser/services/resume-text-extractor.service.js';
+import { ResumeAnalyzerService } from '../ai/services/resume-analyzer.service.js';
+import { createHash } from 'node:crypto';
+import { ResumeAnalysisPersistenceService } from './services/resume-analysis-persistence.service.js';
 
 
 @Injectable()
@@ -21,6 +24,8 @@ export class ResumeService {
         private readonly storageService: StorageService,
         private readonly fileValidator: ResumeFileValidator,
         private readonly textExtractor: ResumeTextExtractorService,
+        private readonly resumeAnalyzer: ResumeAnalyzerService,
+        private readonly analysisPersistence: ResumeAnalysisPersistenceService,
     ) { }
 
     // Upload resume to S3 and save metadata in PostgreSQL.
@@ -198,7 +203,6 @@ export class ResumeService {
 
 
     async analyzeResume(userId: string, resumeId: string) {
-        // 1. Verify that this resume belongs to the authenticated user.
         const resume = await this.prismaService.client.orm.public.Resume
             .where({ id: resumeId, userId })
             .select(
@@ -206,7 +210,6 @@ export class ResumeService {
                 'fileName',
                 'fileUrl',
                 'mimeType',
-                'fileSize',
             )
             .first();
 
@@ -214,24 +217,62 @@ export class ResumeService {
             throw new NotFoundException('Resume not found');
         }
 
-        // 2. Download the private S3 object.
+        // Download and extract resume text.
         const buffer = await this.storageService.downloadFile(
             resume.fileUrl,
         );
 
-        // 3. Extract text from PDF or DOCX.
         const extractedText = await this.textExtractor.extractText(
             buffer,
             resume.mimeType,
         );
 
-        // 4. Return the extraction result.
+        // Hash the normalized text and prompt version.
+        const promptVersion = this.analysisPersistence.getPromptVersion();
+
+        const contentHash = createHash('sha256')
+            .update(extractedText)
+            .update(`:${promptVersion}`)
+            .digest('hex');
+
+        // Check whether an identical analysis already exists.
+        const cachedAnalysis = await this.analysisPersistence.findCached(
+            resume.id,
+            contentHash,
+        );
+
+        if (cachedAnalysis) {
+            return {
+                success: true,
+                message: 'Resume analysis retrieved from cache',
+                cached: true,
+                resume: {
+                    id: resume.id,
+                    fileName: resume.fileName,
+                },
+                analysis: cachedAnalysis,
+            };
+        }
+
+        // Generate a new analysis using Gemini.
+        const analysis = await this.resumeAnalyzer.analyze(extractedText);
+
+        // Save the analysis in PostgreSQL.
+        await this.analysisPersistence.save(
+            resume.id,
+            contentHash,
+            analysis,
+        );
+
         return {
-            message: 'Resume text extracted successfully',
-            resumeId: resume.id,
-            fileName: resume.fileName,
-            extractedText,
-            characterCount: extractedText.length,
+            success: true,
+            message: 'Resume analyzed successfully',
+            cached: false,
+            resume: {
+                id: resume.id,
+                fileName: resume.fileName,
+            },
+            analysis,
         };
     }
 

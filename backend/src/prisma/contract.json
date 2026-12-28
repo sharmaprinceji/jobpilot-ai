@@ -28,6 +28,10 @@
       "model": "Resume",
       "namespace": "public"
     },
+    "ResumeAnalysis": {
+      "model": "ResumeAnalysis",
+      "namespace": "public"
+    },
     "User": {
       "model": "User",
       "namespace": "public"
@@ -926,6 +930,21 @@
               }
             },
             "relations": {
+              "analyses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "resumeId"
+                  ]
+                },
+                "to": {
+                  "model": "ResumeAnalysis",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -978,6 +997,107 @@
               },
               "namespaceId": "public",
               "table": "Resume"
+            }
+          },
+          "ResumeAnalysis": {
+            "fields": {
+              "analysisJson": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "contentHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "model": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "promptVersion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "resumeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "resume": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "resumeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Resume",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "analysisJson": {
+                  "column": "analysisJson"
+                },
+                "contentHash": {
+                  "column": "contentHash"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "model": {
+                  "column": "model"
+                },
+                "promptVersion": {
+                  "column": "promptVersion"
+                },
+                "resumeId": {
+                  "column": "resumeId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ResumeAnalysis"
             }
           },
           "User": {
@@ -1930,6 +2050,101 @@
               },
               "uniques": []
             },
+            "ResumeAnalysis": {
+              "columns": {
+                "analysisJson": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "contentHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "model": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "promptVersion": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "v1"
+                  },
+                  "nullable": false
+                },
+                "resumeId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ResumeAnalysis_resumeId_idx_679bbe5e"
+                  },
+                  "source": {
+                    "columns": [
+                      "resumeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ResumeAnalysis"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Resume"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "resumeId"
+                  ],
+                  "name": "ResumeAnalysis_resumeId_idx_679bbe5e",
+                  "prefix": "ResumeAnalysis_resumeId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "resumeId",
+                    "contentHash",
+                    "promptVersion"
+                  ]
+                }
+              ]
+            },
             "User": {
               "columns": {
                 "createdAt": {
@@ -2007,10 +2222,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "17870f497bed6b2d5384551abdf9c3295edba977c7baecb4c0107c8992d9edad"
+    "storageHash": "1a757cc79b391c06cf2a4860916ef22f62ad476daf70d6882c16386dc722066d"
   },
   "execution": {
-    "executionHash": "f4d604135913d8ed5df6b3cd55abaaa637a15714015b6c583a969979bcbfa152",
+    "executionHash": "665e9ce975e06a80eaec6e7ff4d603d583651ea341cecb0055d5a9675ae2e251",
     "mutations": {
       "defaults": [
         {
@@ -2181,6 +2396,17 @@
           "ref": {
             "entry": "Resume",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ResumeAnalysis",
+            "field": "id",
             "namespace": "public"
           }
         },

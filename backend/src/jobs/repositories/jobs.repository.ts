@@ -173,6 +173,4 @@ async findActiveJobsForMatching() {
     .all();
 }
 
-
-
 }

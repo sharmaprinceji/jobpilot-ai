@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'17870f497bed6b2d5384551abdf9c3295edba977c7baecb4c0107c8992d9edad'>;
+  StorageHashBase<'1a757cc79b391c06cf2a4860916ef22f62ad476daf70d6882c16386dc722066d'>;
 export type ExecutionHash =
-  ExecutionHashBase<'f4d604135913d8ed5df6b3cd55abaaa637a15714015b6c583a969979bcbfa152'>;
+  ExecutionHashBase<'665e9ce975e06a80eaec6e7ff4d603d583651ea341cecb0055d5a9675ae2e251'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -416,8 +416,20 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Resume']['updatedAt'];
     userId: FieldOutputTypes['public']['Resume']['userId'];
     version: FieldOutputTypes['public']['Resume']['version'];
+    analyses: public_ResumeAnalysis[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'analyses' | 'user';
+  };
+  export type public_ResumeAnalysis = {
+    analysisJson: FieldOutputTypes['public']['ResumeAnalysis']['analysisJson'];
+    contentHash: FieldOutputTypes['public']['ResumeAnalysis']['contentHash'];
+    createdAt: FieldOutputTypes['public']['ResumeAnalysis']['createdAt'];
+    id: FieldOutputTypes['public']['ResumeAnalysis']['id'];
+    model: FieldOutputTypes['public']['ResumeAnalysis']['model'];
+    promptVersion: FieldOutputTypes['public']['ResumeAnalysis']['promptVersion'];
+    resumeId: FieldOutputTypes['public']['ResumeAnalysis']['resumeId'];
+    resume: public_Resume;
+    readonly [RelationKeys]?: 'resume';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -443,6 +455,7 @@ export declare const models: {
     JobSource: Models.public_JobSource;
     RefreshSession: Models.public_RefreshSession;
     Resume: Models.public_Resume;
+    ResumeAnalysis: Models.public_ResumeAnalysis;
     User: Models.public_User;
   };
 };
@@ -1119,6 +1132,84 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ResumeAnalysis: {
+              columns: {
+                readonly analysisJson: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly contentHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly model: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly promptVersion: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'v1'>;
+                  };
+                  readonly many: false;
+                };
+                readonly resumeId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['resumeId', 'contentHash', 'promptVersion'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'ResumeAnalysis_resumeId_idx_679bbe5e';
+                  readonly prefix: 'ResumeAnalysis_resumeId_idx';
+                  readonly columns: readonly ['resumeId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ResumeAnalysis';
+                    readonly columns: readonly ['resumeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Resume';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -1206,6 +1297,10 @@ type ContractBase = Omit<
       readonly model: 'RefreshSession';
     };
     readonly Resume: { readonly namespace: 'public' & NamespaceId; readonly model: 'Resume' };
+    readonly ResumeAnalysis: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ResumeAnalysis';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
@@ -1744,6 +1839,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly analyses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ResumeAnalysis';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['resumeId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -1768,6 +1874,69 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
                 readonly version: { readonly column: 'version' };
+              };
+            };
+          };
+          readonly ResumeAnalysis: {
+            readonly fields: {
+              readonly analysisJson: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly contentHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly model: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly promptVersion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resumeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly resume: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Resume';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['resumeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ResumeAnalysis';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly analysisJson: { readonly column: 'analysisJson' };
+                readonly contentHash: { readonly column: 'contentHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly model: { readonly column: 'model' };
+                readonly promptVersion: { readonly column: 'promptVersion' };
+                readonly resumeId: { readonly column: 'resumeId' };
               };
             };
           };
@@ -2036,6 +2205,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Resume';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ResumeAnalysis';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

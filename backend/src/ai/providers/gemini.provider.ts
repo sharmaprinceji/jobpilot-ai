@@ -29,6 +29,7 @@ export class GeminiProvider implements LLMProvider {
         this.client = new GoogleGenAI({ apiKey });
     }
 
+
     async generateText(
         prompt: string,
         options: GenerateTextOptions = {},
@@ -39,8 +40,10 @@ export class GeminiProvider implements LLMProvider {
                 contents: prompt,
                 config: {
                     systemInstruction: options.systemInstruction,
-                    temperature: options.temperature ?? 0.2,
+                    temperature: options.temperature ?? 0.1,
                     maxOutputTokens: options.maxOutputTokens ?? 4096,
+                    responseMimeType: options.responseMimeType ?? 'text/plain',
+                    responseJsonSchema: options.responseJsonSchema,
                 },
             });
 
@@ -52,25 +55,19 @@ export class GeminiProvider implements LLMProvider {
 
             return text.trim();
         } catch (error) {
-            const apiError = error as {
-                message?: string;
-                status?: number;
-            };
-
             this.logger.error(
-                `Gemini API failed. Status: ${apiError.status ?? 'unknown'}, Message: ${apiError.message ?? 'Unknown error'
-                }`,
+                'Gemini text generation failed',
+                error instanceof Error ? error.stack : String(error),
             );
 
-            if (apiError.status === 429 || apiError.status === 503) {
-                throw new ServiceUnavailableException(
-                    'Gemini service is temporarily unavailable.',
-                );
+            if (error instanceof ServiceUnavailableException) {
+                throw error;
             }
 
             throw new InternalServerErrorException(
-                'Unable to generate AI response',
+                'Gemini text generation failed',
             );
         }
     }
+
 }

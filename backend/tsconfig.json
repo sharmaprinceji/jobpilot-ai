@@ -20,7 +20,7 @@
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false,
-    "types": ["node", "express", "multer"],
+    "types": ["node", "express", "multer", "jest"],
     "resolveJsonModule": true
   }
 }
